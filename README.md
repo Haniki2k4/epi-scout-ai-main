@@ -398,6 +398,7 @@ Project đọc `.env` ở root repo. Tạo file `.env` dựa trên `.env.xample`
 
 ```env
 DB_SERVER=localhost
+DB_PORT=3306
 DB_NAME=EpiScoutDB
 DB_USER=<your_db_user>
 DB_PASSWORD=<your_db_password>
