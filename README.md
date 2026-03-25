@@ -161,6 +161,9 @@ Tab `Quét từ khóa` hiện có:
 ```text
 .
 ├── backend
+│   ├── alembic                    # Quản lý database migration
+│   │   └── versions
+│   │       └── 4cbedb9455af_initial_schema.py
 │   ├── app
 │   │   ├── core
 │   │   │   └── database.py
@@ -172,10 +175,27 @@ Tab `Quét từ khóa` hiện có:
 │   │   │       ├── schemas.py
 │   │   │       └── stats.py
 │   │   └── main.py
+│   ├── scripts
+│   │   ├── debug_rss.py
+│   │   ├── init_db.sql
+│   │   ├── reset_db.py
+│   │   └── test_crawl.py
+│   ├── alembic.ini
+│   ├── main.py
 │   ├── requirements.txt
-│   └── scripts
+│   └── venv                       # Môi trường ảo Python (không commit)
 ├── frontend
 │   ├── src
+│   │   ├── components
+│   │   │   ├── DashboardOverview.tsx
+│   │   │   ├── DataAnalysis.tsx
+│   │   │   ├── DataExtraction.tsx
+│   │   │   ├── KeywordMonitoring.tsx
+│   │   │   ├── NavLink.tsx
+│   │   │   └── ScanResultModal.tsx
+│   │   ├── pages
+│   │   │   └── Index.tsx
+│   │   └── types.ts
 │   ├── package.json
 │   └── vite.config.ts
 ├── docs
@@ -209,11 +229,6 @@ Các model hiện có:
 - `WhitelistDomain`
 - `Keyword`
 - `NewsEvent`
-
-Lưu ý:
-
-- project chưa dùng migration framework chuẩn
-- hiện dùng `ensure_news_schema()` để vá schema cũ lúc startup cho các cột/bảng mới
 
 ### 5.3. `frontend/src/components/KeywordMonitoring.tsx`
 
@@ -328,14 +343,26 @@ Nên scoring hiện tại ưu tiên:
 - dễ debug
 - dễ tune threshold
 
-### 8.3. Vì sao chưa dùng migration framework
+### 8.3. Alembic migration
 
-Hiện project đang chạy theo hướng dev/demo nhanh:
+Project đã tích hợp Alembic để quản lý schema database.
 
-- `Base.metadata.create_all()`
-- cộng với `ensure_news_schema()` để vá schema cũ
+Migration đầu tiên: `4cbedb9455af_initial_schema`
 
-Đây không phải cách nên dùng lâu dài ở production, nhưng phù hợp để tiếp tục phát triển nhanh trong giai đoạn hiện tại.
+Lệnh áp dụng:
+
+```bash
+cd backend
+alembic upgrade head
+```
+
+Cách tạo migration mới khi thay đổi model:
+
+```bash
+cd backend
+alembic revision --autogenerate -m "mô tả thay đổi"
+alembic upgrade head
+```
 
 ## 9. Tính năng UI đã làm
 
@@ -358,58 +385,108 @@ Trong tab `Quét từ khóa`, hiện đã có:
 
 ## 10. Cách chạy local
 
-## 10.1. Yêu cầu
+### 10.1. Yêu cầu
 
-- Python 3.12+
-- Node.js 18+
-- Docker + Docker Compose
+- Python 3.11+
+- Node.js 18+ (hoặc Bun)
+- Docker + Docker Compose (để chạy MySQL)
+- MySQL đã được cấu hình và đang chạy
 
-## 10.2. Biến môi trường
+### 10.2. Biến môi trường
 
-Project đọc `.env` ở root repo.
-
-Ví dụ tối thiểu:
+Project đọc `.env` ở root repo. Tạo file `.env` dựa trên `.env.xample`:
 
 ```env
 DB_SERVER=localhost
-DB_PORT=3306
 DB_NAME=EpiScoutDB
-DB_USER=epi_scout
-DB_PASSWORD=epi_scout_dev_pw
+DB_USER=<your_db_user>
+DB_PASSWORD=<your_db_password>
+
+LLM_RECHECK_ENABLED=false
+LLM_RECHECK_MODEL=
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+LLM_RECHECK_TIMEOUT_SECONDS=20
 ```
 
-## 10.3. Chạy database
+### 10.3. Chạy database (MySQL qua Docker)
 
 ```bash
 docker compose up -d
 docker compose ps
 ```
 
-## 10.4. Chạy backend
+### 10.4. Setup và chạy backend
 
-```bash
+**Bước 1: Tạo môi trường ảo Python trong thư mục `backend/`**
+
+```powershell
+# Windows
+cd backend
+python -m venv venv
+
+# Linux / macOS
 cd backend
 python3 -m venv venv
-venv/bin/pip install -r requirements.txt
-cd /path/to/epi-scout-ai-main
+```
+
+**Bước 2: Kích hoạt môi trường ảo và cài thư viện**
+
+```powershell
+# Windows
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# Linux / macOS
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Bước 3: Tạo database và các bảng**
+
+*Cách A – dùng Alembic (khuyên dùng):*
+
+```bash
+# Chạy trong thư mục backend/
+alembic upgrade head
+```
+
+*Cách B – dùng script reset (dùng khi cần tạo lại từ đầu):*
+
+```bash
+# Chạy từ thư mục gốc của project
+python -m backend.scripts.reset_db
+```
+
+**Bước 4: Chạy backend server**
+
+```powershell
+# Windows (từ thư mục gốc)
+.\backend\venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+
+# Linux / macOS (từ thư mục gốc)
 backend/venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Backend mặc định:
+Backend mặc định: `http://127.0.0.1:8000`
 
-- `http://127.0.0.1:8000`
-
-## 10.5. Chạy frontend
+### 10.5. Setup và chạy frontend
 
 ```bash
 cd frontend
-npm install
+npm install       # Cài thư viện (tạo folder node_modules)
 npm run dev
 ```
 
-Frontend mặc định:
+Hoặc nếu dùng Bun:
 
-- `http://localhost:8080`
+```bash
+cd frontend
+bun install
+bun run dev
+```
+
+Frontend mặc định: `http://localhost:8080`
 
 Trong dev mode, request `/api` được proxy về backend.
 
@@ -464,8 +541,6 @@ Nguyên nhân:
 
 ## 12. Hạn chế hiện tại
 
-- chưa có Alembic hoặc migration chuẩn
-- schema patch hiện chỉ đủ cho dev flow
 - event matching vẫn là heuristic, chưa dùng embedding
 - chưa crawl full article content ổn định
 - chưa có auth/permission
@@ -481,17 +556,16 @@ Nguyên nhân:
 2. chuyển source RSS hardcode sang DB
 3. thêm `news_sources` + adapter architecture
 4. thêm event-based stats
-5. thêm Alembic
-6. thêm integration test cho:
+5. thêm integration test cho:
    - scan flow
    - whitelist flow
    - save unknown article
    - event matching
-7. thêm giao diện theo dõi source health
+6. thêm giao diện theo dõi source health
 
 ## 14. Tài liệu liên quan
 
-- thiết kế mở rộng nguồn crawl: [`docs/feature-crawl-data-expansion.md`](/home/suno/Github/epi-scout-ai-main/docs/feature-crawl-data-expansion.md)
+- thiết kế mở rộng nguồn crawl: [`docs/feature-crawl-data-expansion.md`](docs/feature-crawl-data-expansion.md)
 
 ## 15. Lệnh hay dùng
 
@@ -501,13 +575,44 @@ Chạy DB:
 docker compose up -d
 ```
 
+Setup backend (lần đầu):
+
+```powershell
+# Windows
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cd ..
+alembic -c backend/alembic.ini upgrade head
+```
+
 Chạy backend:
 
+```powershell
+# Windows
+.\backend\venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+
+# Linux / macOS
+backend/venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+
+# Hoặc kích hoạt venv trước rồi chạy uvicorn
+.\backend\venv\Scripts\Activate.ps1
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Cài / cập nhật thư viện Python:
+
 ```bash
-linux: backend/venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-windows: .\backend\venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-venv: .\backend\venv\Scripts\Activate.ps1
-      uvicorn backend.main:app --host 127.0.0.1 --port 8000
+cd backend
+pip install -r requirements.txt
+```
+
+Tạo/cập nhật database schema (Alembic):
+
+```bash
+cd backend
+alembic upgrade head
 ```
 
 Chạy frontend:
@@ -524,17 +629,25 @@ cd frontend
 npm run build
 ```
 
-Kiểm tra RSS:
+Cài thư viện frontend (tạo `node_modules`):
 
 ```bash
-Linux: backend/venv/bin/python backend/scripts/debug_rss.py
-Windows: backend\venv\Scripts\python.exe backend/scripts/debug_rss.py
+cd frontend
+npm install
+```
+
+Kiểm tra RSS:
+
+```powershell
+# Windows
+backend\venv\Scripts\python.exe backend/scripts/debug_rss.py
+
+# Linux / macOS
+backend/venv/bin/python backend/scripts/debug_rss.py
 ```
 
 Compile nhanh backend:
 
 ```bash
-python3 -m py_compile backend/app/main.py backend/app/modules/news/models.py backend/app/modules/news/crud.py backend/app/modules/news/crawler.py backend/app/modules/news/schemas.py
+python -m py_compile backend/app/main.py backend/app/modules/news/models.py backend/app/modules/news/crud.py backend/app/modules/news/crawler.py backend/app/modules/news/schemas.py
 ```
-
-H
