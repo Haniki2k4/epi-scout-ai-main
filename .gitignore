@@ -51,3 +51,7 @@ vite.config.ts.timestamp-*
 # Local data repair backups
 backups/*.json
 backups/*.sql
+
+# OpenPost local API client sessions and request history
+.openpost
+.openpost/
