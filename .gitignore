@@ -43,8 +43,16 @@ docs/draft.ini
 backup.sql
 backups/
 
+# Keep only backend check and data-export utilities in Git.
 scripts/
-backend/scripts/
+!backend/scripts/
+backend/scripts/*
+!backend/scripts/debug_rss.py
+!backend/scripts/export_event_pair_split.py
+!backend/scripts/export_quality_dataset.py
+!backend/scri   pts/gate_b_sample_check.py
+!backend/scripts/review_article_content.py
+!backend/scripts/test_crawl.py
 
 # Vite cache artifacts
 vite.config.ts.timestamp-*
