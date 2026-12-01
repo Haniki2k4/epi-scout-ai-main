@@ -50,7 +50,7 @@ backend/scripts/*
 !backend/scripts/debug_rss.py
 !backend/scripts/export_event_pair_split.py
 !backend/scripts/export_quality_dataset.py
-!backend/scri   pts/gate_b_sample_check.py
+!backend/scripts/gate_b_sample_check.py
 !backend/scripts/review_article_content.py
 !backend/scripts/test_crawl.py
 

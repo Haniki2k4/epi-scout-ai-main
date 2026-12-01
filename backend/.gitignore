@@ -23,4 +23,11 @@ logs/
 data/
 .pytest_cache/
 
-scripts/
+# Keep only checks and data-export utilities in the repository.
+scripts/*
+!scripts/debug_rss.py
+!scripts/export_event_pair_split.py
+!scripts/export_quality_dataset.py
+!scripts/gate_b_sample_check.py
+!scripts/review_article_content.py
+!scripts/test_crawl.py

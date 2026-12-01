@@ -56,23 +56,6 @@ Backend không tự thêm lại từ khóa khi khởi động. Hai API quản tr
   `skipped_count`, `added_keywords`. Gọi lại không thêm trùng.
 
 Việc thêm/sửa thông thường cũng kiểm tra tên đồng nghĩa để tránh tạo trùng bệnh.
-Nếu cần vận hành qua CLI, chạy từ thư mục gốc dự án:
-
-```powershell
-python -m backend.scripts.add_monitoring_keywords
-python -m backend.scripts.add_monitoring_keywords --apply
-```
-
-Nếu MySQL chạy trong container local của dự án:
-
-```powershell
-python -m backend.scripts.add_monitoring_keywords --docker-container epi-scout-mysql
-python -m backend.scripts.add_monitoring_keywords --docker-container epi-scout-mysql --apply
-```
-
-Lệnh không có `--apply` chỉ xem trước. Khi áp dụng, lưu snapshot từ khóa vào
-`backups/keywords-before-add-*.json`, thêm mục còn thiếu, rồi kiểm tra ID, nội dung,
-trạng thái và ngày tạo của mọi dòng cũ. Chạy lại không thêm trùng. Không có migration schema.
 
 ## Kiểm thử
 
@@ -113,8 +96,5 @@ Tin bệnh viện báo cáo ca nhiễm thực tế được giữ, kể cả m�
 tin dịch vụ, nghiên cứu thuần túy và tin y tế không liên quan dịch bệnh bị loại.
 
 Danh sách tin, số tin mới và thống kê dùng cùng điều kiện ẩn, đồng thời tôn trọng
-nhãn người thẩm định khi nhãn đó khác nhãn AI. Việc rà soát dữ liệu cũ dùng
-`backend.scripts.review_article_content` và `backend.scripts.apply_relevance_review`.
-Script áp dụng mặc định chỉ tạo báo cáo; `--apply` lưu bản sao JSON trước khi
-ẩn bài và cập nhật trạng thái các sự kiện mất nguồn hợp lệ. Giữ nguyên bài,
-observations, từ khóa và nhãn thẩm định gốc để tra cứu/khôi phục.
+nhãn người thẩm định khi nhãn đó khác nhãn AI. Script tải nội dung để rà soát vẫn
+được giữ; script áp dụng kết quả rà soát lên dữ liệu cũ đã được loại khỏi repository.
