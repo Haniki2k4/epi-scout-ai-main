@@ -41,6 +41,7 @@ venv/
 scratch/
 docs/draft.ini
 backup.sql
+backup_local.sql
 backups/
 
 # Keep only backend check and data-export utilities in Git.
